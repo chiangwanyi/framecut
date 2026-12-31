@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 BUNDLE="internal/ffmpeg/bin/windows-amd64/ffmpeg-bundle.zip"
-BUNDLE_URL="https://github.com/chiangwanyi/framecut/releases/download/v1.0.0/ffmpeg-bundle.zip"
+BUNDLE_URL="https://github.com/chiangwanyi/framecut/releases/download/v1.0.1/ffmpeg-bundle.zip"
 BUNDLE_SHA="aede008ed56d73a9548c9dd746acf087042e9e5d493f8c38d09eb137974ebc63"
 
 if [ ! -f "$BUNDLE" ]; then

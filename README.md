@@ -47,7 +47,7 @@
 ## 内置 FFmpeg
 
 - 内置的是 [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) 的 **FFmpeg 9.0.2 full build**（GPLv3，含 libx264 / libx265 / AAC 等编码器），打包为 `internal/ffmpeg/bin/windows-amd64/ffmpeg-bundle.zip`（约 169 MB，内含 `ffmpeg.exe`、`ffprobe.exe`、`LICENSE`、`README.txt`），通过 `//go:embed` 直接编译进 `framecut.exe`。
-- 该压缩包超过 GitHub 单文件 100 MB 的限制，因此**不在 Git 仓库中**，而是作为 [v1.0.0 Release](https://github.com/chiangwanyi/framecut/releases/tag/v1.0.0) 的附件托管；`scripts/build.*` 在本地缺少它时会自动下载并校验 SHA256（见「从源码构建」）。
+- 该压缩包超过 GitHub 单文件 100 MB 的限制，因此**不在 Git 仓库中**，而是作为 [v1.0.1 Release](https://github.com/chiangwanyi/framecut/releases/tag/v1.0.1) 的附件托管；`scripts/build.*` 在本地缺少它时会自动下载并校验 SHA256（见「从源码构建」）。
 - 首次运行时解压到缓存目录 `%LOCALAPPDATA%\FrameCut\runtime\ffmpeg-9.0.2-full\`（即 `os.UserCacheDir()/FrameCut/runtime/ffmpeg-<BundleVersion>`），按压缩包内文件大小校验完整性，后续启动直接复用；解压先写入临时目录再原子重命名，避免半成品。
 - 运行时定位优先级：
 
@@ -80,7 +80,10 @@
 | `S` | 在播放头处拆分 |
 | `Delete` / `Backspace` | 剪除选中片段 |
 | `←` / `→` | 后退 / 前进 1 秒（按住 `Shift` 为 5 秒） |
+| `F` | 全屏播放 / 退出全屏（也可双击画面，或点控制条右侧的全屏按钮；`Esc` 退出） |
 | `Ctrl+Z` / `Ctrl+Shift+Z` 或 `Ctrl+Y` | 撤销 / 重做 |
+
+全屏时画面与控制条一起铺满屏幕，仍可播放 / 暂停、逐秒跳转、切换成片或原片预览与静音；时间线和右侧面板会暂时隐藏，退出全屏后恢复。
 
 ### 压缩工坊
 
@@ -169,7 +172,7 @@ cd framecut
 
 脚本按顺序做三件事：
 
-1. **准备内置 FFmpeg 压缩包**：仓库里没有这个 169 MB 的文件，`scripts/build.*` 发现缺失时会自动从 [Releases](https://github.com/chiangwanyi/framecut/releases/tag/v1.0.0) 下载 `ffmpeg-bundle.zip` 并校验 SHA256。也可以手动下载后放到 `internal/ffmpeg/bin/windows-amd64/ffmpeg-bundle.zip`，或运行 `scripts/pack-ffmpeg.ps1 -FFmpegDir <含 ffmpeg.exe/ffprobe.exe 的目录>` 从本机 FFmpeg 重新打包（打包脚本生成的压缩包哈希不同，但同样可用）。
+1. **准备内置 FFmpeg 压缩包**：仓库里没有这个 169 MB 的文件，`scripts/build.*` 发现缺失时会自动从 [Releases](https://github.com/chiangwanyi/framecut/releases/tag/v1.0.1) 下载 `ffmpeg-bundle.zip` 并校验 SHA256。也可以手动下载后放到 `internal/ffmpeg/bin/windows-amd64/ffmpeg-bundle.zip`，或运行 `scripts/pack-ffmpeg.ps1 -FFmpegDir <含 ffmpeg.exe/ffprobe.exe 的目录>` 从本机 FFmpeg 重新打包（打包脚本生成的压缩包哈希不同，但同样可用）。
 2. **构建前端**：`npm install`（缺少 `node_modules` 时）与 `npm run build`，输出到 `internal/webui/dist`。
 3. **编译可执行文件**：`go build -trimpath -ldflags "-s -w"`，把前端与 FFmpeg 压缩包一起嵌入 `framecut.exe`。
 
@@ -190,8 +193,8 @@ go test ./...
 | 内容 | 位置 | 说明 |
 | --- | --- | --- |
 | 源码、脚本、文档、截图 | Git 仓库 | 约 2 MB |
-| `framecut.exe`（约 177 MB） | Release `v1.0.0` 附件 | 已内嵌 FFmpeg 的单文件程序，下载即用 |
-| `ffmpeg-bundle.zip`（约 169 MB） | Release `v1.0.0` 附件 | 内置 FFmpeg 9.0.2 压缩包，供源码构建使用 |
+| `framecut.exe`（约 177 MB） | Release `v1.0.1` 附件 | 已内嵌 FFmpeg 的单文件程序，下载即用 |
+| `ffmpeg-bundle.zip`（约 169 MB） | Release `v1.0.1` 附件 | 内置 FFmpeg 9.0.2 压缩包，供源码构建使用 |
 
 ## 已知限制
 

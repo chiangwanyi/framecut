@@ -14,7 +14,7 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
 $bundle = 'internal\ffmpeg\bin\windows-amd64\ffmpeg-bundle.zip'
-$bundleUrl = 'https://github.com/chiangwanyi/framecut/releases/download/v1.0.0/ffmpeg-bundle.zip'
+$bundleUrl = 'https://github.com/chiangwanyi/framecut/releases/download/v1.0.1/ffmpeg-bundle.zip'
 $bundleSha = 'aede008ed56d73a9548c9dd746acf087042e9e5d493f8c38d09eb137974ebc63'
 
 if (-not (Test-Path $bundle)) {

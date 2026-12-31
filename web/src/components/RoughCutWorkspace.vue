@@ -9,6 +9,8 @@ import {
   Info,
   Layers,
   LoaderCircle,
+  Maximize,
+  Minimize,
   Pause,
   Play,
   Redo2,
@@ -36,7 +38,10 @@ const props = defineProps({
 
 const videoEl = ref(null)
 const stageEl = ref(null)
+const playerEl = ref(null)
 const timelineWrap = ref(null)
+
+const isFullscreen = ref(false)
 
 const segments = ref([])
 const selectedKey = ref(null)
@@ -277,6 +282,55 @@ function skipBy(delta) {
   seekTo(currentTime.value + delta)
 }
 
+// ---------- 全屏 ----------
+
+function fullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null
+}
+
+function onFullscreenChange() {
+  isFullscreen.value = !!playerEl.value && fullscreenElement() === playerEl.value
+}
+
+async function enterFullscreen() {
+  const wrap = playerEl.value
+  if (!wrap) return
+  const request = wrap.requestFullscreen || wrap.webkitRequestFullscreen || wrap.msRequestFullscreen
+  if (request) {
+    try {
+      await request.call(wrap)
+    } catch {
+      /* 浏览器拒绝或权限不足时保持原样 */
+    }
+    return
+  }
+  // iOS Safari 只允许 <video> 自身进入系统全屏播放器
+  const v = videoEl.value
+  if (v && typeof v.webkitEnterFullscreen === 'function') {
+    try {
+      v.webkitEnterFullscreen()
+    } catch {
+      /* 忽略 */
+    }
+  }
+}
+
+async function exitFullscreen() {
+  if (!fullscreenElement()) return
+  const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen
+  if (!exit) return
+  try {
+    await exit.call(document)
+  } catch {
+    /* 忽略 */
+  }
+}
+
+function toggleFullscreen() {
+  if (fullscreenElement() === playerEl.value) exitFullscreen()
+  else enterFullscreen()
+}
+
 function setPreviewMode(mode) {
   if (previewMode.value === mode) return
   pausePlayback()
@@ -515,7 +569,7 @@ function onKeydown(e) {
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || el?.isContentEditable) return
   const mod = e.ctrlKey || e.metaKey
   if (e.code === 'Space') {
-    if (tag === 'button' || tag === 'a') return
+    // 空格始终用于播放 / 暂停，避免焦点停在按钮上时误触发按钮（例如刚点完全屏按钮又退出全屏）
     e.preventDefault()
     togglePlay()
   } else if (mod && e.key.toLowerCase() === 'z') {
@@ -528,6 +582,9 @@ function onKeydown(e) {
   } else if (!mod && e.key.toLowerCase() === 's') {
     e.preventDefault()
     splitAtPlayhead()
+  } else if (!mod && e.key.toLowerCase() === 'f') {
+    e.preventDefault()
+    toggleFullscreen()
   } else if (!mod && (e.key === 'Delete' || e.key === 'Backspace')) {
     e.preventDefault()
     deleteSelected()
@@ -542,6 +599,8 @@ function onKeydown(e) {
 
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
+  document.addEventListener('fullscreenchange', onFullscreenChange)
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange)
   nextTick(() => fitZoom(true))
   if (typeof ResizeObserver !== 'undefined' && timelineWrap.value) {
     resizeObserver = new ResizeObserver(() => {
@@ -553,6 +612,9 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
+  document.removeEventListener('webkitfullscreenchange', onFullscreenChange)
+  if (playerEl.value && fullscreenElement() === playerEl.value) exitFullscreen()
   pausePlayback()
   stopTick()
   if (resizeObserver) resizeObserver.disconnect()
@@ -591,10 +653,18 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <!-- 播放器 -->
+        <!-- 播放器（全屏时连同控制条一起占满屏幕） -->
+        <div
+          ref="playerEl"
+          data-fs-player
+          class="flex min-w-0 flex-col"
+          :class="isFullscreen ? 'h-full w-full gap-2.5 bg-ink-950 p-3 sm:p-4' : 'min-h-0 gap-3 xl:flex-1'"
+        >
         <div
           ref="stageEl"
-          class="group relative h-[clamp(220px,36vh,430px)] shrink-0 overflow-hidden rounded-2xl border border-white/[.075] bg-black shadow-panel xl:h-auto xl:min-h-0 xl:flex-1"
+          data-fs-stage
+          class="group relative shrink-0 overflow-hidden rounded-2xl border border-white/[.075] bg-black shadow-panel"
+          :class="isFullscreen ? 'min-h-0 flex-1 rounded-xl border-white/10' : 'h-[clamp(220px,36vh,430px)] xl:h-auto xl:min-h-0 xl:flex-1'"
         >
           <template v-if="previewUrl">
             <video
@@ -606,6 +676,7 @@ onBeforeUnmount(() => {
               preload="metadata"
               :muted="muted"
               @click="togglePlay"
+              @dblclick="toggleFullscreen"
               @loadedmetadata="onLoadedMetadata"
               @timeupdate="onTimeUpdate"
               @play="onVideoPlay"
@@ -731,7 +802,20 @@ onBeforeUnmount(() => {
               <VolumeX v-if="muted" :size="16" />
               <Volume2 v-else :size="16" />
             </button>
+            <button
+              type="button"
+              data-fs-btn
+              class="icon-btn"
+              :title="isFullscreen ? '退出全屏 (Esc)' : '全屏播放 (F)'"
+              :aria-label="isFullscreen ? '退出全屏' : '全屏'"
+              :aria-pressed="isFullscreen"
+              @click="toggleFullscreen"
+            >
+              <Minimize v-if="isFullscreen" :size="16" />
+              <Maximize v-else :size="16" />
+            </button>
           </div>
+        </div>
         </div>
 
         <!-- 时间线 -->
